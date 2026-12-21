@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SVT ARENA - Terminale D</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:#fff;padding:12px}
+.card{background:#1e293b;padding:18px;border-radius:16px;max-width:560px;margin:12px auto}
+h1{text-align:center;color:#22c55e;margin:5px}
+input,select,button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:none;font-size:15px}
+input,select{background:#0f172a;color:#fff;border:1px solid #334155}
+button{background:#22c55e;color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{background:#475569}
+.opt{background:#334155;padding:12px;border-radius:10px;margin:8px 0;cursor:pointer}
+.opt:hover{background:#475569}
+.badge{display:inline-block;background:#22c55e;padding:4px 10px;border-radius:20px;font-size:12px;margin:2px}
+.badge2{background:#f59e0b}.badge3{background:#ef4444}.badge4{background:#3b82f6}
+table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #334155;text-align:left}
+.hidden{display:none}.xpbar{background:#334155;height:12px;border-radius:10px;overflow:hidden}.xpfill{background:#22c55e;height:12px}
+.avatar{font-size:32px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🧬 SVT ARENA</h1><p style="text-align:center;color:#94a3b8">Terminale D - Version 1</p>
+
+<div id="auth" class="card">
+<h2>🎮 Créer mon compte</h2>
+<input id="pseudo" placeholder="Pseudo">
+<input id="email" placeholder="Email ex: eleve@gmail.com">
+<input id="mdp" type="password" placeholder="Mot de passe">
+<select id="avatarSel"><option value="🧑‍🔬">🧑‍🔬 Scientifique</option><option value="🧬">🧬 Généticien</option><option value="🦠">🦠 Explorateur Virus</option><option value="🤖">🤖 Robot Labo</option></select>
+<button onclick="inscrire()">Créer mon compte / Se connecter</button>
+<p style="font-size:12px;color:#94a3b8">Ton compte ne disparaît pas. Il est sauvegardé.</p>
+</div>
+
+<div id="home" class="card hidden">
+<div class="avatar" id="avatarShow"></div>
+<h2 style="text-align:center"><span id="nomJ"></span></h2>
+<p style="text-align:center"><span id="emailJ"></span> | Terminale D</p>
+<p>⭐ Points : <b id="pts">0</b> | Niveau : <b id="niv">1</b> | Rang : <b id="rang">#1</b></p>
+<div class="xpbar"><div class="xpfill" id="xpFill" style="width:0%"></div></div>
+<p>🏅 Badges : <span id="badges"></span></p>
+<p>⏱️ Temps restant aujourd'hui : <b id="temps"></b></p><p id="bloque" style="color:#f87171"></p>
+<h3>📚 Chapitre 1 : Matériel génétique</h3>
+<button onclick="choisirNiveau(1)" style="background:#22c55e">🟢 Niveau 1 Facile - 20 Questions</button>
+<button onclick="choisirNiveau(2)" style="background:#f59e0b">🟡 Niveau 2 Moyen - 20 Questions</button>
+<button onclick="choisirNiveau(3)" style="background:#ef4444">🔴 Niveau 3 Difficile - 20 Questions</button>
+<button onclick="voirClass()" style="background:#3b82f6">📊 Classement Général</button>
+<button onclick="logout()" style="background:#475569">Déconnexion</button>
+</div>
+
+<div id="quiz" class="card hidden">
+<p><span id="numQ"></span> | Score partie : <b id="scorePartie">0</b></p>
+<h3 id="qText"></h3><div id="opts"></div>
+<div id="correction" class="hidden" style="background:#0f172a;padding:12px;border-radius:10px">
+<p id="corrText"></p><p id="explText" style="color:#a5f3fc"></p>
+<button onclick="suivant()">Question suivante ➡️</button>
+</div>
+</div>
+
+<div id="classDiv" class="card hidden">
+<h2>🏆 Classement Général</h2>
+<table><thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead><tbody id="classList"></tbody></table>
+<button onclick="retour()">Retour</button>
+</div>
+
+<script>
+// BASE DE DONNEES QUESTIONS CHAPITRE 1 - 20 PAR NIVEAU
+const DB={
+1:[
+{q:"Où se trouve l'information génétique ?",o:["Cytoplasme","Noyau","Membrane","Vacuole"],r:1,e:"L'ADN est dans le noyau."},
+{q:"Qu'est-ce qu'un gène ?",o:["Une cellule","Portion d'ADN pour un caractère","Un chromosome entier","Un organe"],r:1,e:"Un gène = morceau d'ADN pour un caractère."},
+{q:"Combien de chromosomes chez l'Homme ?",o:["23","46","92","12"],r:1,e:"46 chromosomes = 23 paires."},
+{q:"ADN signifie ?",o:["Acide DésoxyriboNucléique","Acide Direct du Noyau","Agent De Naissance","Acide de Nutrition"],r:0,e:"ADN = Acide DésoxyriboNucléique."},
+{q:"Un allèle c'est ?",o:["Version d'un gène","Type de cellule","Un chromosome","Une maladie"],r:0,e:"Un gène a plusieurs versions = allèles."},
+{q:"La structure de l'ADN est ?",o:["Simple brin","Double hélice","Triple hélice","En cercle"],r:1,e:"ADN = double hélice."},
+{q:"Les bases de l'ADN sont ?",o:["A-T-C-G","A-U-C-G","A-T-U-G","X-Y-Z"],r:0,e:"Adénine, Thymine, Cytosine, Guanine."},
+{q:"A s'apparie avec ?",o:["C","G","T","A"],r:2,e:"A-T et C-G, règle de complémentarité."},
+{q:"Le chromosome est formé de ?",o:["ADN + protéines","Que d'eau","Que de lipides","Que de sucre"],r:0,e:"ADN enroulé autour de protéines = chromatine."},
+{q:"Le caryotype c'est ?",o:["Photo des chromosomes","Photo de la cellule","Analyse du sang","Test d'urine"],r:0,e:"Caryotype = classement des chromosomes."},
+{q:"Un caractère héréditaire est ?",o:["Transmis par les parents","Appris à l'école","Dû au climat","Toujours visible"],r:0,e:"Il se transmet de génération en génération."},
+{q:"Le noyau contient ?",o:["ADN","Mitochondries","Chloroplastes","Vacuoles"],r:0,e:"Le noyau contient l'ADN."},
+{q:"Une paire de chromosomes homologues ?",o:["2 chromosomes identiques en taille et gènes","2 chromosomes différents","1 chromosome","4 chromosomes"],r:0,e:"Homologues = même taille, mêmes gènes."},
+{q:"L'homme a combien de paires ?",o:["46","23","12","92"],r:1,e:"23 paires = 46 chromosomes."},
+{q:"Le gène est porté par ?",o:["Le chromosome","Le cytoplasme","La membrane","La vacuole"],r:0,e:"Les gènes sont sur les chromosomes."},
+{q:"Locus c'est ?",o:["Place d'un gène sur chromosome","Un type de gène","Une maladie","Une cellule"],r:0,e:"Locus = emplacement précis du gène."},
+{q:"Un chromosome à 2 chromatides est ?",o:["Après réplication","Avant réplication","Toujours","Jamais"],r:0,e:"Après réplication, chromosome = 2 chromatides."},
+{q:"La chromatide c'est ?",o:["Moitié d'un chromosome","Un chromosome entier","Un gène","Un noyau"],r:0,e:"2 chromatides soeurs = 1 chromosome."},
+{q:"L'ADN est une molécule ?",o:["Qui porte l'info génétique","Sans rôle","Qui produit de l'énergie","Qui digère"],r:0,e:"ADN = support de l'information génétique."},
+{q:"Le génotype c'est ?",o:["Ensemble des gènes","Caractères visibles","Nombre de cellules","Taille"],r:0,e:"Génotype = gènes. Phénotype = visible."}
+],
+2:[
+{q:"Individu Aa est ?",o:["Homozygote","Hétérozygote","Haploïde","Mutant"],r:1,e:"2 allèles différents = hétérozygote."},
+{q:"A dominant sur a, Aa donne phénotype ?",o:["a","A","Mélange","Aucun"],r:1,e:"Le dominant s'exprime."},
+{q:"Réplication de l'ADN ?",o:["Disparaît","Se double à l'identique","Se coupe en 4","Sort du noyau"],r:1,e:"Copie conforme avant division."},
+{q:"Phénotype c'est ?",o:["Ensemble des gènes","Caractères observables","Nombre de chromosomes","Taille ADN"],r:1,e:"Phénotype = ce qu'on voit."},
+{q:"Croisement Aa x Aa donne aa ?",o:["100%","50%","25%","0%"],r:2,e:"1/4 AA, 1/2 Aa, 1/4 aa."},
+{q:"Croisement Aa x aa donne Aa ?",o:["25%","50%","75%","100%"],r:1,e:"1/2 Aa, 1/2 aa."},
+{q:"Un caractère récessif s'exprime si ?",o:["Homozygote récessif","Hétérozygote","Dominant","Jamais"],r:0,e:"Il faut 2 allèles récessifs."},
+{q:"La méiose donne des cellules ?",o:["Diploïdes","Haploïdes","Identiques","Avec 46 chromosomes"],r:1,e:"Méiose = n chromosomes, gamètes."},
+{q:"La mitose donne ?",o:["2 cellules identiques","4 cellules différentes","1 cellule","Des gamètes"],r:0,e:"Mitose = copie conforme."},
+{q:"Pourquoi 2 frères ne sont pas identiques ?",o:["Brassage génétique","Ils ont même ADN","Ils ont même mère","Hasard"],r:0,e:"Brassage lors de la méiose + fécondation."},
+{q:"Le crossing-over se passe en ?",o:["Méiose","Mitose","Interphase","Fécondation"],r:0,e:"Échange de morceaux en prophase I."},
+{q:"Un gamète humain a ?",o:["23 chromosomes","46 chromosomes","92","12"],r:0,e:"Gamète = n = 23."},
+{q:"La fécondation rétablit ?",o:["2n = 46","n = 23","4n","0"],r:0,e:"23+23 = 46."},
+{q:"Un allèle dominant est noté ?",o:["Majuscule","Minuscule","Chiffre","Symbole"],r:0,e:"Dominant = majuscule, récessif = minuscule."},
+{q:"Si parents AA x aa, enfants ?",o:["Tous Aa","Tous AA","Tous aa","Moitié"],r:0,e:"Tous reçoivent A d'un parent et a de l'autre."},
+{q:"Le génotype d'un groupe O est ?",o:["OO","AO","AB","AA"],r:0,e:"O est récessif, il faut OO."},
+{q:"Groupe A peut être ?",o:["AA ou AO","Seulement AA","Seulement AO","AB"],r:0,e:"A dominant, donc AA ou AO."},
+{q:"L'information génétique est la même dans ?",o:["Toutes les cellules d'un individu","Seulement les gamètes","Seulement le cerveau","Seulement le sang"],r:0,e:"Même ADN dans toutes les cellules."},
+{q:"Différence entre cellules = ?",o:["Gènes exprimés différents","ADN différent","Chromosomes différents","Noyau différent"],r:0,e:"Même ADN, mais pas les mêmes gènes activés."},
+{q:"Une mutation est ?",o:["Modification de l'ADN","Toujours mortelle","Toujours visible","Impossible"],r:0,e:"Mutation = changement dans la séquence d'ADN."}
+],
+3:[
+{q:"Femme O (OO) x Homme AB, enfant B possible ?",o:["Oui, BO","Non","Seulement fille","Seulement AB"],r:0,e:"Enfant AO ou BO, donc B possible."},
+{q:"Mutation peut ?",o:["Ne rien changer","Changer protéine","Créer nouvel allèle","Toutes ces réponses"],r:3,e:"Silencieuse, faux-sens ou nouvel allèle."},
+{q:"Caractère à chaque génération, 2 sexes = ?",o:["Récessif lié à X","Dominant autosomique","Récessif autosomique","Lié à Y"],r:1,e:"Dominant autosomique."},
+{q:"2 gènes sur même chromosome, méiose ?",o:["Rien","Crossing-over peut les séparer","Disparaissent","Doublent"],r:1,e:"Crossing-over échange des morceaux."},
+{q:"AaBb, gènes indépendants, combien de gamètes ?",o:["2","4","8","16"],r:1,e:"AB, Ab, aB, ab = 4."},
+{q:"Un homme daltonien (lié à X) transmet à ?",o:["Ses filles porteuses","Ses fils malades","Tous ses enfants","Personne"],r:0,e:"Il donne X à ses filles, Y à ses fils."},
+{q:"Femme porteuse daltonisme x homme normal, fils malade ?",o:["50%","0%","100%","25%"],r:0,e:"Fils reçoit X de mère : 1/2 malade."},
+{q:"Analyse : Parents sains ont enfant malade récessif, parents sont ?",o:["Hétérozygotes","Homozygotes dominants","Malades","Haploïdes"],r:0,e:"Ils portent l'allèle caché."},
+{q:"Un caractère saute une génération, il est ?",o:["Récessif","Dominant","Lié à Y","Toujours mortel"],r:0,e:"Récessif peut rester caché."},
+{q:"Pourquoi le crossing-over augmente la diversité ?",o:["Nouvelles combinaisons","Diminue diversité","Crée mutations","Supprime gènes"],r:0,e:"Il mélange les allèles des parents."},
+{q:"Si gènes liés sans crossing-over, AaBb donne ?",o:["2 types de gamètes","4 types","8 types","1 type"],r:0,e:"AB et ab seulement si liés."},
+{q:"Un individu triploïde a ?",o:["3n chromosomes","2n","n","4n"],r:0,e:"Triploïde = 3 lots."},
+{q:"Non-disjonction en méiose donne ?",o:["Gamète avec 24 ou 22 chromosomes","Gamète normal","Toujours 23","Aucun gamète"],r:0,e:"Erreur de séparation."},
+{q:"Trisomie 21 c'est ?",o:["3 chromosomes 21","2 chromosomes 21","1 chromosome 21","0"],r:0,e:"3 copies au lieu de 2."},
+{q:"Un test ADN montre 2 allèles différents pour un gène, l'individu est ?",o:["Hétérozygote","Homozygote","Haploïde","Sans gène"],r:0,e:"2 allèles différents = hétérozygote."},
+{q:"2 jumeaux monozygotes ont ?",o:["Même génotype","Génotypes différents","Même phénotype seulement","ADN différent"],r:0,e:"Même oeuf = même ADN."},
+{q:"Un caractère lié à Y se transmet ?",o:["Père à fils","Père à fille","Mère à fils","Mère à fille"],r:0,e:"Y seulement père -> fils."},
+{q:"Un gène a 3 allèles, un individu diploïde en a combien ?",o:["2","3","1","4"],r:0,e:"2 chromosomes = 2 allèles max par individu."},
+{q:"Sélection naturelle favorise ?",o:["Allèles avantageux","Allèles désavantageux","Tous pareil","Aucun"],r:0,e:"Les mieux adaptés survivent."},
+{q:"L'échiquier de croisement sert à ?",o:["Prévoir les descendants","Compter les chromosomes","Voir l'ADN","Mesurer la taille"],r:0,e:"Il prévoit les proportions génotypiques."}
+]
+};
+
+let user=null, users=JSON.parse(localStorage.getItem('svt_users')||'[]');
+let currentList=[], idx=0, score=0, niveauActuel=1;
+
+function inscrire(){
+ let pseudo=document.getElementById('pseudo').value.trim();
+ let email=document.getElementById('email').value.trim().toLowerCase();
+ let mdp=document.getElementById('mdp').value;
+ let avatar=document.getElementById('avatarSel').value;
+ if(!pseudo||!email||!mdp){alert("Remplis tout !");return;}
+ let ex=users.find(u=>u.email===email);
+ if(ex){ if(ex.mdp!==mdp){alert("Mot de passe incorrect");return;} user=ex; }
+ else{ user={pseudo,email,mdp,avatar,points:0,badges:[]}; users.push(user); saveUsers(); }
+ localStorage.setItem('svt_user',JSON.stringify(user)); showHome();
+}
+function saveUsers(){localStorage.setItem('svt_users',JSON.stringify(users));}
+function getTime(){ let t=new Date().toDateString(); let d=JSON.parse(localStorage.getItem('svt_time')||'{}'); if(d.date!==t){d={date:t,sec:0}; localStorage.setItem('svt_time',JSON.stringify(d));} return d; }
+function majTime(){ let d=getTime(); let rest=10800-d.sec; let el=document.getElementById('temps'); if(rest<=0){el.textContent="0h - Bloqué jusqu'à demain"; document.getElementById('bloque').textContent="⛔ Tes 3h sont finies pour aujourd'hui !";} else {el.textContent=Math.floor(rest/3600)+"h "+Math.floor((rest%3600)/60)+"min";} }
+setInterval(()=>{ if(user) { let d=getTime(); d.sec++; localStorage.setItem('svt_time',JSON.stringify(d)); majTime(); } },1000);
+function showHome(){
+ document.getElementById('auth').classList.add('hidden'); document.getElementById('home').classList.remove('hidden');
+ document.getElementById('quiz').classList.add('hidden'); document.getElementById('classDiv').classList.add('hidden');
+ document.getElementById('avatarShow').textContent=user.avatar;
+ document.getElementById('nomJ').textContent=user.pseudo; document.getElementById('emailJ').textContent=user.email;
+ document.getElementById('pts').textContent=user.points; document.getElementById('niv').textContent=Math.floor(user.points/100)+1;
+ document.getElementById('xpFill').style.width=(user.points%100)+"%";
+ document.getElementById('badges').innerHTML=user.badges.length?user.badges.join(' '):'Aucun pour le moment';
+ let sorted=[...users].sort((a,b)=>b.points-a.points); document.getElementById('rang').textContent="#"+(sorted.findIndex(u=>u.email===user.email)+1);
+ majTime();
+}
+function choisirNiveau(n){
+ if(10800-getTime().sec<=0){alert("Temps épuisé !");return;}
+ // Déblocage progressif
+ if(n===2 && user.points<100){alert("🔒 Termine d'abord le Niveau 1 ! Il te faut 100 pts");return;}
+ if(n===3 && user.points<300){alert("🔒 Termine d'abord le Niveau 2 ! Il te faut 300 pts");return;}
+ niveauActuel=n; let pool=[...DB[n]]; pool.sort(()=>Math.random()-0.5); currentList=pool.slice(0,10); idx=0; score=0;
+ document.getElementById('home').classList.add('hidden'); document.getElementById('quiz').classList.remove('hidden');
+ afficherQ();
+}
+function afficherQ(){
+ let q=currentList[idx]; document.getElementById('numQ').textContent=`Question ${idx+1}/10 - Niveau ${niveauActuel}`;
+ document.getElementById('scorePartie').textContent=score; document.getElementById('qText').textContent=q.q;
+ document.getElementById('correction').classList.add('hidden');
+ let div=document.getElementById('opts'); div.innerHTML="";
+ q.o.forEach((opt,i)=>{ let b=document.createElement('div'); b.className='opt'; b.textContent=opt; b.onclick=()=>repondre(i); div.appendChild(b); });
+}
+function repondre(i){
+ let q=currentList[idx]; let gain = niveauActuel===1?10:niveauActuel===2?20:30;
+ if(i===q.r){ score+=gain; document.getElementById('corrText').innerHTML=`✅ <b>Bonne réponse ! +${gain} pts</b>`; }
+ else { document.getElementById('corrText').innerHTML=`❌ <b>Mauvaise réponse.</b> Bonne réponse : <b>${q.o[q.r]}</b>`; }
+ document.getElementById('explText').innerHTML=`💡 Explication : ${q.e}`;
+ document.getElementById('correction').classList.remove('hidden');
+}
+function suivant(){
+ idx++; if(idx<currentList.length) afficherQ(); else finir();
+}
+function finir(){
+ user.points+=score; if(score>=80 && !user.badges.includes('🔥')) user.badges.push('🔥 En feu');
+ if(user.points>=100 && !user.badges.includes('🥉')) user.badges.push('🥉 Débutant SVT');
+ if(user.points>=300 && !user.badges.includes('🧠')) user.badges.push('🧠 Cerveau');
+ let ii=users.findIndex(u=>u.email===user.email); users[ii]=user; saveUsers(); localStorage.setItem('svt_user',JSON.stringify(user));
+ alert(`🎉 Partie terminée ! +${score} pts. Total : ${user.points}`); showHome();
+}
+function voirClass(){
+ document.getElementById('home').classList.add('hidden'); document.getElementById('classDiv').classList.remove('hidden');
+ let sorted=[...users].sort((a,b)=>b.points-a.points);
+ document.getElementById('classList').innerHTML=sorted.map((u,i)=>`<tr><td>#${i+1}</td><td>${u.avatar} ${u.pseudo}</td><td>${u.points}</td></tr>`).join('');
+}
+function retour(){showHome();}
+function logout(){localStorage.removeItem('svt_user'); location.reload();}
+let saved=JSON.parse(localStorage.getItem('svt_user')||'null'); if(saved){ let f=users.find(u=>u.email===saved.email); if(f){user=f; showHome();}}
+</script>
+</body>
+</html>
