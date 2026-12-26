@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SVT ARENA V5 - Simple</title>
+<title>SVT ARENA V6 - Corrigé</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0f172a;color:#fff;padding:12px}
@@ -21,10 +21,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
 .avatar{font-size:32px;text-align:center}.timer{font-size:22px;text-align:center;color:#fbbf24;font-weight:bold}
 .boss{background:#f59e0b;color:#000;padding:10px;border-radius:10px;text-align:center;font-weight:bold}
 .challenge{background:linear-gradient(90deg,#7c3aed,#db2777);padding:14px;border-radius:12px;margin:10px 0}
+.lockedBtn{opacity:.55}
 </style>
 </head>
 <body>
-<h1>🧬 SVT ARENA</h1><p style="text-align:center;color:#94a3b8">Terminale D - V5 Simple - Chap 1 à 10</p>
+<h1>🧬 SVT ARENA</h1><p style="text-align:center;color:#94a3b8">Terminale D - V6 Corrigée - Chap 1 à 10</p>
 
 <div id="auth" class="card"><h2>🎮 Mon Compte</h2>
 <input id="pseudo" placeholder="Pseudo"><input id="email" placeholder="Email"><input id="mdp" type="password" placeholder="Mot de passe">
@@ -36,7 +37,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
 <p style="text-align:center">⭐ <b id="pts">0</b> pts | Niveau <b id="niv">1</b> | Rang <b id="rang">#1</b></p>
 <div class="xpbar"><div class="xpfill" id="xpFill" style="width:0%"></div></div>
 <p>🏅 <span id="badges"></span></p><p>⏱️ Temps restant : <b id="temps"></b></p><p id="bloque" style="color:#f87171"></p>
-<div class="challenge"><h3 style="margin:0">🏆 CHALLENGE DU WEEK-END</h3><p style="margin:5px 0">Questions dures + Chrono 2 min - Samedi et Dimanche</p><p id="challengeStatus"></p><button onclick="lancerChallenge()" style="background:#fff;color:#000">🔥 JOUER LE CHALLENGE</button></div>
+<p id="challengeStatus" style="text-align:center;color:#fbbf24"></p>
 <h3>📚 Choisis un Chapitre :</h3><div id="chapList"></div>
 <button onclick="voirClass()" style="background:#3b82f6">📊 Classement</button>
 <button onclick="voirBoss()" style="background:#f59e0b;color:#000">👑 Boss de la Semaine</button>
@@ -46,9 +47,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
 
 <div id="niveauxDiv" class="card hidden">
 <h2 id="titreChap"></h2><p style="text-align:center;color:#94a3b8">Choisis ton niveau :</p>
-<button onclick="choisirNiveau(1)" style="background:#22c55e">🟢 Niveau 1 - Facile<br><small>10 pts / bonne réponse</small></button>
-<button onclick="choisirNiveau(2)" style="background:#f59e0b">🟡 Niveau 2 - Moyen<br><small>20 pts / bonne réponse</small></button>
-<button onclick="choisirNiveau(3)" style="background:#ef4444">🔴 Niveau 3 - Difficile<br><small>30 pts / bonne réponse</small></button>
+<p id="infoChallenge" style="text-align:center;color:#fbbf24"></p>
+<div id="niveauxBtns"></div>
 <button onclick="retour()" style="background:#475569">⬅️ Retour aux Chapitres</button>
 </div>
 
@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
 <div id="bossDiv" class="card hidden"><h2>👑 Boss de la Semaine</h2><div id="bossList"></div><button onclick="retour()">Retour</button></div>
 
 <div id="aproposDiv" class="card hidden">
-<div style="text-align:center;font-size:50px">🧬</div><h2>SVT ARENA</h2><p style="text-align:center;color:#94a3b8">Version 5 - Simple & Efficace</p>
+<div style="text-align:center;font-size:50px">🧬</div><h2>SVT ARENA</h2><p style="text-align:center;color:#94a3b8">Version 6 - Corrigée</p>
 <div style="background:#0f172a;padding:14px;border-radius:12px;line-height:1.6">
 <p><b>👤 Créateur :</b> Ambroise Akpanyo</p>
 <p><b>📚 Classe :</b> Terminale D</p>
@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
 <button onclick="retour()">Retour</button>
 </div>
 
-<script>
+ <script>
 const CHAPITRES=["1 : Materiel genetique","2 : Heredite humaine","3 : Gametogenese","4 : Fecondation","5 : Reproduction vegetale","6 : Tissu nerveux","7 : Muscle strie","8 : Immunologie","9 : Regulation milieu interieur","10 : Activite cardiaque"];
 const DB={
 1:[
@@ -267,31 +267,78 @@ const CHALLENGE_Q=[
 ];
 let user=null, users=JSON.parse(localStorage.getItem('svt_users')||'[]');
 let currentList=[], idx=0, score=0, locked=false, currentOpts=[], isChallenge=false, timerInt=null, timeLeft=120, chapActuel=1, niveauActuel=1;
-function buildChapters(){document.getElementById('chapList').innerHTML=CHAPITRES.map((c,i)=>`<button class="chapBtn" onclick="ouvrirChapitre(${i+1})">📚 Chapitre ${c} <span>➡️</span></button>`).join('');}
-function ouvrirChapitre(ch){chapActuel=ch;document.getElementById('home').classList.add('hidden');document.getElementById('niveauxDiv').classList.remove('hidden');document.getElementById('titreChap').textContent="📚 Chapitre "+CHAPITRES[ch-1];}
-function inscrire(){let p=document.getElementById('pseudo').value.trim();let e=document.getElementById('email').value.trim().toLowerCase();let m=document.getElementById('mdp').value;let a=document.getElementById('avatarSel').value;if(!p||!e||!m){alert("Remplis tout !");return;}let ex=users.find(u=>u.email===e);if(ex){if(ex.mdp!==m){alert("Mot de passe incorrect");return;}user=ex;}else{user={pseudo:p,email:e,mdp:m,avatar:a,points:0,badges:[],challengePoints:0};users.push(user);saveUsers();}localStorage.setItem('svt_user',JSON.stringify(user));showHome();}
+function buildChapters(){document.getElementById('chapList').innerHTML=CHAPITRES.map((c,i)=>{let ch=i+1;let p=(user&&user.progress)||{};let s="";if(p[ch+"-1"])s+=" ✅N1";if(p[ch+"-2"])s+=" ✅N2";if(p[ch+"-3"])s+=" ✅N3";return `<button class="chapBtn" onclick="ouvrirChapitre(${ch})">📚 Chapitre ${c} <span>${s} ➡️</span></button>`;}).join('');}
+function ouvrirChapitre(ch){
+chapActuel=ch; isChallenge=false;
+document.getElementById('home').classList.add('hidden');
+document.getElementById('niveauxDiv').classList.remove('hidden');
+document.getElementById('titreChap').textContent="📚 Chapitre "+CHAPITRES[ch-1];
+user.progress=user.progress||{};
+let n2=user.progress[ch+"-1"]===true;
+let n3=user.progress[ch+"-2"]===true;
+let weekend=isWeekend();
+document.getElementById('infoChallenge').textContent=weekend?"🏆 C'est le week-end ! Challenge de ce chapitre ouvert !":"🔒 Challenge : Samedi et Dimanche seulement";
+document.getElementById('niveauxBtns').innerHTML=`
+<button onclick="choisirNiveau(1)" style="background:#22c55e">🟢 Niveau 1 - Facile<br><small>10 pts / bonne réponse - Il faut 80 pts pour débloquer Niv 2</small></button>
+<button onclick="choisirNiveau(2)" style="background:${n2?'#f59e0b':'#475569'}" class="${n2?'':'lockedBtn'}">${n2?'🟡 Niveau 2 - Moyen':'🔒 Niveau 2 - Verrouillé'}<br><small>${n2?'20 pts / bonne réponse':'Réussis le Niveau 1 (80 pts) pour débloquer'}</small></button>
+<button onclick="choisirNiveau(3)" style="background:${n3?'#ef4444':'#475569'}" class="${n3?'':'lockedBtn'}">${n3?'🔴 Niveau 3 - Difficile':'🔒 Niveau 3 - Verrouillé'}<br><small>${n3?'30 pts / bonne réponse':'Réussis le Niveau 2 (80 pts) pour débloquer'}</small></button>
+<hr>
+<div class="challenge"><h3 style="margin:0">🏆 CHALLENGE DE CE CHAPITRE</h3><p style="margin:5px 0">Questions dures + Chrono 2 min - Samedi et Dimanche - Rejouable</p><button onclick="choisirChallenge()" style="background:${weekend?'#fff':'#475569'};color:${weekend?'#000':'#fff'}">${weekend?'🔥 JOUER LE CHALLENGE':'🔒 CHALLENGE FERME - WEEK-END SEULEMENT'}</button></div>
+`;
+}
+function inscrire(){let p=document.getElementById('pseudo').value.trim();let e=document.getElementById('email').value.trim().toLowerCase();let m=document.getElementById('mdp').value;let a=document.getElementById('avatarSel').value;if(!p||!e||!m){alert("Remplis tout !");return;}let ex=users.find(u=>u.email===e);if(ex){if(ex.mdp!==m){alert("Mot de passe incorrect");return;}user=ex;}else{user={pseudo:p,email:e,mdp:m,avatar:a,points:0,badges:[],challengePoints:0,progress:{}};users.push(user);saveUsers();}if(!user.progress)user.progress={};localStorage.setItem('svt_user',JSON.stringify(user));showHome();}
 function saveUsers(){localStorage.setItem('svt_users',JSON.stringify(users));}
 function getTime(){let t=new Date().toDateString();let d=JSON.parse(localStorage.getItem('svt_time')||'{}');if(d.date!==t){d={date:t,sec:0};localStorage.setItem('svt_time',JSON.stringify(d));}return d;}
 function majTime(){let d=getTime();let rest=10800-d.sec;let el=document.getElementById('temps');if(rest<=0){el.textContent="0h - Bloque";document.getElementById('bloque').textContent="Tes 3h sont finies !";}else el.textContent=Math.floor(rest/3600)+"h "+Math.floor((rest%3600)/60)+"min";}
 setInterval(()=>{if(user){let d=getTime();d.sec++;localStorage.setItem('svt_time',JSON.stringify(d));majTime();}},1000);
 function isWeekend(){let j=new Date().getDay();return j===0||j===6;}
-function majChallengeStatus(){let el=document.getElementById('challengeStatus');if(isWeekend()){el.innerHTML="✅ <b>CHALLENGE OUVERT !</b> Aujourd hui c est le Week-end, joue !";}else{el.innerHTML="🔒 Challenge ferme. Il ouvre <b>Samedi et Dimanche</b> seulement.";}}
-function showHome(){buildChapters();['auth','quiz','classDiv','bossDiv','aproposDiv','niveauxDiv'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('home').classList.remove('hidden');document.getElementById('avatarShow').textContent=user.avatar;document.getElementById('nomJ').textContent=user.pseudo;document.getElementById('pts').textContent=user.points;document.getElementById('niv').textContent=Math.floor(user.points/100)+1;document.getElementById('xpFill').style.width=(user.points%100)+"%";document.getElementById('badges').innerHTML=user.badges.length?user.badges.join(' '):'Aucun';let s=[...users].sort((a,b)=>b.points-a.points);document.getElementById('rang').textContent="#"+(s.findIndex(u=>u.email===user.email)+1);majTime();majChallengeStatus();}
-function choisirNiveau(n){if(10800-getTime().sec<=0){alert("Temps epuise !");return;}isChallenge=false;document.getElementById('timerDiv').classList.add('hidden');niveauActuel=n;let pool=[...DB[chapActuel]];pool.sort(()=>Math.random()-0.5);currentList=pool.slice(0,10);idx=0;score=0;document.getElementById('niveauxDiv').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');afficherQ();}
-function lancerChallenge(){if(!isWeekend()){alert("Challenge ferme ! Il ouvre Samedi et Dimanche seulement.");return;}isChallenge=true;let pool=[...CHALLENGE_Q];pool.sort(()=>Math.random()-0.5);currentList=pool.slice(0,10);idx=0;score=0;timeLeft=120;document.getElementById('home').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');document.getElementById('timerDiv').classList.remove('hidden');startTimer();afficherQ();}
+function majChallengeStatus(){let el=document.getElementById('challengeStatus');if(isWeekend()){el.innerHTML="✅ <b>CHALLENGE OUVERT !</b> Aujourd hui c est le Week-end, ouvre un chapitre et joue son Challenge !";}else{el.innerHTML="🔒 Challenge ferme. Il ouvre <b>Samedi et Dimanche</b> seulement, dans chaque chapitre.";}}
+function showHome(){isChallenge=false;clearInterval(timerInt);buildChapters();['auth','quiz','classDiv','bossDiv','aproposDiv','niveauxDiv'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('home').classList.remove('hidden');document.getElementById('avatarShow').textContent=user.avatar;document.getElementById('nomJ').textContent=user.pseudo;document.getElementById('pts').textContent=user.points;document.getElementById('niv').textContent=Math.floor(user.points/100)+1;document.getElementById('xpFill').style.width=(user.points%100)+"%";document.getElementById('badges').innerHTML=user.badges.length?user.badges.join(' '):'Aucun';let s=[...users].sort((a,b)=>b.points-a.points);document.getElementById('rang').textContent="#"+(s.findIndex(u=>u.email===user.email)+1);majTime();majChallengeStatus();}
+function choisirNiveau(n){
+if(10800-getTime().sec<=0){alert("Temps epuise !");return;}
+user.progress=user.progress||{};
+if(n===2 && !user.progress[chapActuel+"-1"]){alert("🔒 Niveau 2 verrouillé ! Réussis d'abord le Niveau 1 avec 80 pts.");return;}
+if(n===3 && !user.progress[chapActuel+"-2"]){alert("🔒 Niveau 3 verrouillé ! Réussis d'abord le Niveau 2 avec 80 pts.");return;}
+isChallenge=false;document.getElementById('timerDiv').classList.add('hidden');niveauActuel=n;let pool=[...DB[chapActuel]];pool.sort(()=>Math.random()-0.5);currentList=pool.slice(0,10);idx=0;score=0;document.getElementById('niveauxDiv').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');afficherQ();}
+function choisirChallenge(){
+if(!isWeekend()){alert("🔒 Challenge seulement Samedi et Dimanche ! Reviens ce week-end.");return;}
+if(10800-getTime().sec<=0){alert("Temps epuise !");return;}
+isChallenge=true;
+// Challenge PAR CHAPITRE : questions dures du chapitre + questions challenge générales
+let pool=[...DB[chapActuel],...CHALLENGE_Q];pool.sort(()=>Math.random()-0.5);
+currentList=pool.slice(0,10);idx=0;score=0;timeLeft=120;
+document.getElementById('niveauxDiv').classList.add('hidden');
+document.getElementById('quiz').classList.remove('hidden');
+document.getElementById('timerDiv').classList.remove('hidden');
+startTimer();afficherQ();}
+function lancerChallenge(){choisirChallenge();}
 function startTimer(){clearInterval(timerInt);updateTimer();timerInt=setInterval(()=>{timeLeft--;updateTimer();if(timeLeft<=0){clearInterval(timerInt);alert("Temps fini !");finir();}},1000);}
 function updateTimer(){let m=Math.floor(timeLeft/60);let s=timeLeft%60;document.getElementById('timerText').textContent=(m<10?'0'+m:m)+":"+(s<10?'0'+s:s);}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function afficherQ(){locked=false;let q=currentList[idx];document.getElementById('numQ').textContent=`Question ${idx+1}/10 ${isChallenge?'- CHALLENGE 🏆':''}`;document.getElementById('scorePartie').textContent=score;document.getElementById('qText').textContent=q.q;document.getElementById('correction').classList.add('hidden');currentOpts=shuffle(q.o.map((txt,i)=>({txt,i})));let div=document.getElementById('opts');div.innerHTML="";currentOpts.forEach((opt,pos)=>{let b=document.createElement('div');b.className='opt';b.textContent=opt.txt;b.onclick=()=>repondre(pos);div.appendChild(b);});}
+function afficherQ(){locked=false;let q=currentList[idx];document.getElementById('numQ').textContent=`Question ${idx+1}/10 ${isChallenge?'- CHALLENGE 🏆 Chapitre '+chapActuel:''}`;document.getElementById('scorePartie').textContent=score;document.getElementById('qText').textContent=q.q;document.getElementById('correction').classList.add('hidden');currentOpts=shuffle(q.o.map((txt,i)=>({txt,i})));let div=document.getElementById('opts');div.innerHTML="";currentOpts.forEach((opt,pos)=>{let b=document.createElement('div');b.className='opt';b.textContent=opt.txt;b.onclick=()=>repondre(pos);div.appendChild(b);});}
 function repondre(pos){if(locked)return;locked=true;let q=currentList[idx];let gain=isChallenge?30:(niveauActuel===1?10:niveauActuel===2?20:30);let vrai=currentOpts[pos].i;let all=document.querySelectorAll('.opt');all.forEach((el,p)=>{el.classList.add('locked');if(currentOpts[p].i===q.r)el.classList.add('correct');});if(vrai===q.r){score+=gain;document.getElementById('corrText').innerHTML=`✅ <b>Bonne reponse ! +${gain} pts</b>`;}else{all[pos].classList.add('wrong');document.getElementById('corrText').innerHTML=`❌ <b>Mauvaise reponse.</b> Bonne : <b>${q.o[q.r]}</b>`;}document.getElementById('explText').innerHTML=`💡 ${q.e}`;document.getElementById('correction').classList.remove('hidden');}
 function suivant(){idx++;if(idx<currentList.length)afficherQ();else finir();}
-function finir(){clearInterval(timerInt);if(isChallenge){user.challengePoints=(user.challengePoints||0)+score;let bosses=JSON.parse(localStorage.getItem('svt_boss')||'[]');let semaine="Semaine du "+new Date().toLocaleDateString();let ex=bosses.find(b=>b.semaine===semaine);if(!ex||score>ex.points){if(ex){ex.pseudo=user.pseudo;ex.points=score;}else bosses.push({semaine,pseudo:user.pseudo,points:score});localStorage.setItem('svt_boss',JSON.stringify(bosses));if(score>=100 && !user.badges.includes('👑'))user.badges.push('👑 BOSS');}alert(`🏆 Challenge termine ! +${score} pts Challenge.`);}else{user.points+=score;if(score>=80 && !user.badges.includes('🔥'))user.badges.push('🔥 En feu');if(user.points>=100 && !user.badges.includes('🥉'))user.badges.push('🥉 Debutant');alert(`🎉 Partie terminee ! +${score} pts. Total : ${user.points}`);}let ii=users.findIndex(u=>u.email===user.email);users[ii]=user;saveUsers();localStorage.setItem('svt_user',JSON.stringify(user));showHome();}
+function finir(){
+clearInterval(timerInt);
+if(isChallenge){user.challengePoints=(user.challengePoints||0)+score;let bosses=JSON.parse(localStorage.getItem('svt_boss')||'[]');let semaine="Semaine du "+new Date().toLocaleDateString();let ex=bosses.find(b=>b.semaine===semaine);if(!ex||score>ex.points){if(ex){ex.pseudo=user.pseudo;ex.points=score;}else bosses.push({semaine,pseudo:user.pseudo,points:score});localStorage.setItem('svt_boss',JSON.stringify(bosses));if(score>=100 && !user.badges.includes('👑'))user.badges.push('👑 BOSS');}alert(`🏆 Challenge du Chapitre ${chapActuel} terminé ! +${score} pts Challenge. Tu peux rejouer !`);}
+else{
+user.points+=score;
+user.progress=user.progress||{};
+if(score>=80){user.progress[chapActuel+"-"+niveauActuel]=true;if(niveauActuel===1)alert("🎉 Niveau 2 débloqué pour ce chapitre !");if(niveauActuel===2)alert("🎉 Niveau 3 débloqué pour ce chapitre !");}
+else alert("Il te faut 80 pts pour débloquer le niveau suivant de ce chapitre.");
+if(score>=80 && !user.badges.includes('🔥'))user.badges.push('🔥 En feu');
+if(user.points>=100 && !user.badges.includes('🥉'))user.badges.push('🥉 Debutant');
+alert(`🎉 Partie terminée ! +${score} pts. Total : ${user.points}`);
+}
+let ii=users.findIndex(u=>u.email===user.email);users[ii]=user;saveUsers();localStorage.setItem('svt_user',JSON.stringify(user));
+isChallenge=false;
+showHome();}
 function voirClass(){document.getElementById('home').classList.add('hidden');document.getElementById('classDiv').classList.remove('hidden');let s=[...users].sort((a,b)=>b.points-a.points);document.getElementById('classList').innerHTML=s.map((u,i)=>`<tr><td>#${i+1}</td><td>${u.avatar} ${u.pseudo}</td><td>${u.points} (${u.challengePoints||0} challenge)</td></tr>`).join('');}
 function voirBoss(){document.getElementById('home').classList.add('hidden');document.getElementById('bossDiv').classList.remove('hidden');let b=JSON.parse(localStorage.getItem('svt_boss')||'[]');document.getElementById('bossList').innerHTML=b.length?b.map(x=>`<div class="boss">👑 ${x.semaine}<br>${x.pseudo} - ${x.points} pts</div><br>`).join(''):'<p>Aucun Boss pour le moment. Sois le premier ce week-end !</p>';}
 function voirApropos(){document.getElementById('home').classList.add('hidden');document.getElementById('aproposDiv').classList.remove('hidden');}
 function retour(){showHome();}
 function logout(){localStorage.removeItem('svt_user');location.reload();}
-let saved=JSON.parse(localStorage.getItem('svt_user')||'null');if(saved){let f=users.find(u=>u.email===saved.email);if(f){user=f;showHome();}}
+let saved=JSON.parse(localStorage.getItem('svt_user')||'null');if(saved){let f=users.find(u=>u.email===saved.email);if(f){user=f;if(!user.progress)user.progress={};showHome();}}
 </script>
 </body>
 </html>
